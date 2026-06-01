@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE VOID | Do Not Enter</title>
+    <style>
+        /* Base Creepy Setup */
+        body {
+            background-color: #030000;
+            color: #7a0000;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            text-align: center;
+            cursor: crosshair; /* Sniper/Target cursor */
+        }
+
+        /* Old CRT TV Scanlines Effect (Overscreen) */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.5) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 100;
+            opacity: 0.6;
+        }
+
+        /* Screen Vignette (Dark Edges) */
+        .vignette {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle, rgba(0,0,0,0) 40%, rgba(0,0,0,1) 100%);
+            pointer-events: none;
+            z-index: 99;
+        }
+
+        /* Glitching and Flickering */
+        h1 {
+            font-size: 5rem;
+            color: #ff0000;
+            text-transform: uppercase;
+            text-shadow: 2px 0px 5px #ff0000, -2px 0px 5px #0000ff;
+            animation: glitch-anim 0.2s infinite, flicker 3s infinite;
+            margin-bottom: 5px;
+        }
+
+        p.warning {
+            color: #550000;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            animation: flicker 2s infinite;
+        }
+
+        @keyframes glitch-anim {
+            0% { transform: translate(0) skew(0deg); }
+            20% { transform: translate(-2px, 2px) skew(-2deg); }
+            40% { transform: translate(-2px, -2px) skew(2deg); }
+            60% { transform: translate(2px, 2px) skew(0deg); }
+            80% { transform: translate(2px, -2px) skew(-1deg); }
+            100% { transform: translate(0) skew(0deg); }
+        }
+
+        @keyframes flicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+            20%, 22%, 24%, 55% { opacity: 0.2; }
+        }
+
+        /* Creepy Button */
+        .btn-void {
+            background-color: transparent;
+            color: #ff0000;
+            border: 1px solid #ff0000;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            font-family: inherit;
+            cursor: pointer;
+            letter-spacing: 8px;
+            margin-top: 40px;
+            position: relative;
+            z-index: 10;
+            transition: 0.2s;
+        }
+
+        .btn-void:hover {
+            background-color: #ff0000;
+            color: #000;
+            box-shadow: 0 0 40px #ff0000;
+            font-weight: bold;
+        }
+
+        /* Result Area */
+        #creepy-result {
+            margin-top: 40px;
+            display: none;
+            max-width: 600px;
+            padding: 30px;
+            border: 1px dashed #ff0000;
+            background: rgba(10, 0, 0, 0.9);
+            box-shadow: inset 0 0 20px #ff0000;
+            position: relative;
+            z-index: 10;
+        }
+
+        #v-title { font-size: 2rem; color: white; margin-bottom: 10px; }
+        #v-desc { color: #aaa; margin-bottom: 20px; line-height: 1.5; }
+        .v-link { 
+            color: #ff0000; 
+            text-decoration: none; 
+            font-weight: bold; 
+            font-size: 1.2rem;
+            text-shadow: 0 0 5px #ff0000;
+        }
+        .v-link:hover { color: white; }
+
+        /* Flash overlay for jump scare */
+        #flash {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: white; z-index: 999;
+            opacity: 0; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+    <div id="flash"></div>
+
+    <h1 id="main-title">THE VOID</h1>
+    <p class="warning">YOU ARE BEING WATCHED</p>
+
+    <button class="btn-void" onclick="descend()">DESCEND</button>
+
+    <div id="creepy-result">
+        <h2 id="v-title">...</h2>
+        <p id="v-desc">...</p>
+        <a id="v-link" class="v-link" href="#" target="_blank">ACCEPT YOUR FATE &rarr;</a>
+    </div>
+
+    <script>
+        const voidDatabase = [
+    {
+        title: "Terminal 00",
+        desc: "An extremely confusing, maze-like website with strange imagery and hidden messages. It feels like the website is alive and breaking down.",
+        url: "https://angusnicneven.com/"
+    },
+    {
+        title: "Plane Crash Info (Last Words)",
+        desc: "Transcripts of the final words spoken by pilots before fatal crashes. Extremely chilling and real.",
+        url: "http://www.planecrashinfo.com/lastwords.htm"
+    },
+    {
+        title: "Deathdate.info",
+        category: "Macabre / Novelty",
+        desc: "Enter your info and the site gives a predicted ‘death date’ — unsettling in theme but primarily just novelty.",
+        url: "http://deathdate.info/"
+    },
+    {
+        title: "RentAHitman.com",
+        category: "Creepy / Dark Humor",
+        desc: "A parody page purporting to let you hire a hitman — actually a satire but unsettling to encounter.",
+        url: "http://rentahitman.com/"
+    },
+    {
+        title: "PlaneCrashInfo",
+        category: "Creepy / Aviation",
+        desc: "Database of plane crash info including historic entries — unsettling if you’re sensitive to accident content.",
+        url: "https://planecrashinfo.com/"
+    },
+    {
+        title: "973-eht-namuh-973",
+        category: "Esoteric Labyrinth",
+        desc: "A massive, cryptic maze of numerology, religious imagery, and unsettling text. Navigating its infinite pages feels like stepping into the mind of someone experiencing a profound, mathematical breakdown.",
+        url: "http://973-eht-namuh-973.com/"
+    },
+    {
+        title: "Sentimental Corp",
+        category: "Psychological / Glitch Art",
+        desc: "A surreal, glitchy, and auditory nightmare. It features a sprawling collection of 'instructional' videos and art pieces designed to feel like psychological conditioning from a distorted reality.",
+        url: "http://sentimentalcorp.org/"
+    },
+    {
+        title: "Plane Crash Info (Last Words)",
+        category: "Morbid Reality",
+        desc: "This isn't fiction. It is a sterile, archival database of the final transcripts and audio recordings from cockpits moments before impact. It’s arguably the most disturbing site on the web because the horror is 100% real.",
+        url: "http://www.planecrashinfo.com/lastwords.htm"
+    },
+    {
+        title: "AB Video",
+        category: "Voyeuristic ARG",
+        desc: "A front for the 'This House Has People In It' narrative. It looks like a legitimate, boring corporate security site, but as you dig through the logs, you realize you are watching a family's horrifying domestic collapse through hidden cameras.",
+        url: "https://www.abvideo.com/"
+    },
+    {
+        title: "Skyway Bridge",
+        category: "Real-time Tragedy",
+        desc: "A cold, data-driven tracker of jumper statistics for the Sunshine Skyway Bridge. Its clinical presentation of human tragedy—complete with dates and outcomes—is deeply unsettling in its lack of emotion.",
+        url: "http://www.skywaybridge.com/"
+    },
+    {
+        "title": "This Man",
+        "category": "Psychological / Urban Legend",
+        "desc": "A central hub for a global phenomenon where thousands of people claim to have seen the same mysterious man in their dreams. The site archives 'eyewitness' accounts and sketches, creating a pervasive sense of shared psychological haunting.",
+        "url": "https://www.thisman.org/"
+    },
+    {
+        "title": "Texas Death Row Last Statements",
+        "category": "Morbid Reality / Archive",
+        "desc": "A government-maintained database containing the final words of every inmate executed in Texas since 1982. Reading the mix of apologies, defiance, and desperate pleas moments before death is a heavy, sobering experience.",
+        "url": "https://www.tdcj.texas.gov/death_row/dr_final_statements.html"
+    },
+    {
+        "title": "The Nightmare Machine",
+        "category": "Artificial Intelligence / Horror",
+        "desc": "An MIT project that uses deep learning to transform ordinary images into 'psychological horrors.' It explores how AI can trigger human fear by generating landscapes and faces that look like they were pulled from a fever dream.",
+        "url": "http://nightmare.mit.edu/"
+    },
+    {
+        "title": "World Births and Deaths",
+        "category": "Existential / Real-time Data",
+        "desc": "A clinical, real-time simulation of every birth and death happening across the globe. Watching the red 'death' dots blink across a dark map in total silence makes the vast scale of human mortality feel strangely intimate and cold.",
+        "url": "https://www.worldometers.info/world-population/"
+    },
+    {
+        "title": "White Enamel",
+        "category": "Interactive Horror / Exploration",
+        "desc": "A high-fidelity, point-and-click exploration of a decaying, abandoned insane asylum. It uses real footage and binaural audio to create an atmosphere so thick with dread that many users can't finish the 'tour.'",
+        "url": "http://www.whiteenamel.com/"
+    },
+    {
+        "title": "Opentopia",
+        "category": "Live Surveillance",
+        "desc": "A directory of thousands of unsecured, live surveillance cameras from around the world. It is a deeply unsettling look into the private lives of strangers—kitchens, offices, and backyards—all broadcasted without the owners' knowledge.",
+        "url": "https://www.opentopia.com/"
+    },
+    {
+        "title": "Heaven's Gate",
+        "category": "Cult Archive",
+        "desc": "The original website for the infamous cult remains active, frozen in time exactly as it was before the mass suicide in 1997. It is maintained by surviving members and serves as a haunting digital mausoleum of their final beliefs.",
+        "url": "http://www.heavensgate.com/"
+    },
+    {
+        "title": "Ted's Caving Page",
+        "category": "Narrative Mystery",
+        "desc": "An early internet classic that documents a man's exploration of a virgin cave. What starts as a mundane caving blog slowly descends into a terrifying account of tight spaces, strange noises, and a malevolent presence that follows him home.",
+        "url": "https://www.angelfire.com/trek/caver/"
+    },
+    {
+        "title": "Lomando",
+        "category": "Japanese Horror Labyrinth",
+        "desc": "A legendary, multi-layered horror puzzle game hidden in a standard-looking website. It uses psychological manipulation, disturbing imagery, and loud, sudden audio shifts to trap you in a digital nightmare.",
+        "url": "https://lomando.com/"
+    },
+    {
+        "title": "Terminal 00",
+        "category": "Body Horror / Surrealism",
+        "desc": "An overwhelming art project that feels like a virus. It is a dense maze of body horror, cryptic messages, and flashing, psychedelic visuals that suggest a terrifying digital consciousness is watching you.",
+        "url": "https://terminal00.org/"
+    },
+    {
+        "title": "Insecam",
+        "category": "Voyeuristic Surveillance",
+        "desc": "The largest directory of live, unsecured security cameras. You can watch thousands of private lives—bedrooms, nurseries, and dark hallways—in real-time. It is the purest form of 'real world' digital dread.",
+        "url": "http://www.insecam.org/"
+    },
+    {
+        "title": "Shaye Saint John (Archive)",
+        "category": "Uncanny Valley / Surrealism",
+        "desc": "An archive of the late Eric Fournier’s work featuring Shaye Saint John, a 'model' made of prosthetic limbs. The jittery editing and high-pitched voices trigger a primal 'uncanny valley' fear response.",
+        "url": "https://www.shayesaintjohn.net/"
+    },
+    {
+        "title": "The Simulation Argument",
+        "category": "Existential Dread",
+        "desc": "A sterile, academic-looking site that presents the logical proof that you likely do not exist. Reading it late at night can trigger a profound sense of derealization and existential panic.",
+        "url": "https://www.simulation-argument.com/"
+    },
+    {
+        "title": "Library of Babel",
+        "category": "Infinite Existentialism",
+        "desc": "A website that contains every possible combination of 1.3 million characters. Everything you have ever said, will say, and the exact date of your death is already written here—lost in a sea of infinite gibberish.",
+        "url": "https://libraryofbabel.info/"
+    },
+    {
+        "title": "The Dionaea House",
+        "category": "Epistolary Digital Horror",
+        "desc": "A series of interconnected blogs and emails that tell the story of a house that 'consumes' people. It is so realistically presented that for years, many believed the disappearances documented were real.",
+        "url": "http://www.dionaea-house.com/"
+    },
+    {
+        "title": "Superbad",
+        "category": "Abstract Psychological Chaos",
+        "desc": "An early internet relic. It is a massive, nonsensical web of random links, strange noises, and bizarre imagery. Navigating it feels like wandering through the fragmented memory of a malfunctioning AI.",
+        "url": "https://www.superbad.com/"
+    },
+    {
+        "title": "Murderpedia",
+        "category": "True Crime / Morbid Archive",
+        "desc": "The 'Wikipedia of Evil.' A clinical, exhaustive database of serial killers and mass murderers. The sheer volume of human depravity cataloged here in alphabetical order is deeply disturbing.",
+        "url": "https://murderpedia.org/"
+    },
+    {
+        "title": "The Ghost in My Machine",
+        "category": "Urban Legend / Rituals",
+        "desc": "A massive encyclopedia of 'Most Dangerous Games' and paranormal rituals. It provides detailed instructions on how to 'summon' entities or talk to spirits, presented with a chillingly serious tone.",
+        "url": "https://theghostinmymachine.com/"
+    }
+];
+
+        let audioCtx;
+        let isAudioPlaying = false;
+
+        function playCreepyDrone() {
+            if (isAudioPlaying) return;
+            isAudioPlaying = true;
+            
+            // JavaScript se aawaz banana (No external sound file needed!)
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.type = 'sawtooth'; // Creepy buzzing sound
+            oscillator.frequency.setValueAtTime(45, audioCtx.currentTime); // 45Hz is a very low, anxiety-inducing rumble
+            
+            gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); // Volume control
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+        }
+
+        function triggerFlash() {
+            const flash = document.getElementById('flash');
+            flash.style.opacity = '0.8';
+            setTimeout(() => { flash.style.opacity = '0'; }, 100);
+        }
+
+        function scrambleText(elementId, finalText) {
+            const el = document.getElementById(elementId);
+            const chars = '!<>-_\\/[]{}—=+*^?#_';
+            let iterations = 0;
+            
+            const interval = setInterval(() => {
+                el.innerText = finalText.split('').map((letter, index) => {
+                    if(index < iterations) return finalText[index];
+                    return chars[Math.floor(Math.random() * chars.length)];
+                }).join('');
+                
+                if(iterations >= finalText.length) clearInterval(interval);
+                iterations += 1 / 3;
+            }, 30);
+        }
+
+        function descend() {
+            playCreepyDrone();
+            triggerFlash();
+
+            const result = document.getElementById('creepy-result');
+            result.style.display = 'block';
+
+            const item = voidDatabase[Math.floor(Math.random() * voidDatabase.length)];
+            
+            // Apply the cursed text effect
+            scrambleText('v-title', item.title);
+            scrambleText('v-desc', item.desc);
+            document.getElementById('v-link').href = item.url;
+            
+            // Change button text
+            document.querySelector('.btn-void').innerText = "GO DEEPER";
+        }
+    </script>
+</body>
+</html>
